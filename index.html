@@ -67,16 +67,22 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
 .prev-big{font-size:32px;font-weight:800;letter-spacing:-.5px;position:relative;z-index:1}
 .prev-sub{font-size:12px;opacity:.85;margin-top:3px;position:relative;z-index:1}
 .prev-right{text-align:right;position:relative;z-index:1}
+.same-day{background:var(--acc-l);color:var(--acc-d);border-radius:12px;padding:10px 14px;font-size:12.5px;font-weight:600;margin-bottom:14px;display:none}
 .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
 .stat{background:var(--bg);border-radius:14px;padding:16px;text-align:center;box-shadow:var(--shadow)}
 .stat .val{font-size:21px;font-weight:800;letter-spacing:-.5px}
 .stat .lbl{font-size:11px;color:var(--mu);margin-top:4px;font-weight:600}
-.day-item{background:var(--bg);border-radius:14px;padding:15px;margin-bottom:10px;box-shadow:var(--shadow);border-left:4px solid var(--acc);transition:all .2s}
+.day-item{background:var(--bg);border-radius:14px;padding:15px;margin-bottom:10px;box-shadow:var(--shadow);border-left:4px solid var(--acc)}
 .day-item.paid{border-left-color:var(--p3)}
-.dh{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px}
+.dh{display:flex;justify-content:space-between;align-items:center}
 .ddate{font-size:15px;font-weight:700}
+.count-tag{font-size:11px;font-weight:700;color:var(--mu);margin-top:2px}
 .dtotal{font-size:18px;font-weight:800;color:var(--p);letter-spacing:-.5px}
-.ddetail{font-size:12px;color:var(--mu);margin-top:2px}
+.entry{border-top:1px solid var(--bd);margin-top:12px;padding-top:12px}
+.entry-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.ddetail{font-size:12.5px;color:var(--text);font-weight:600}
+.dsub{font-size:11.5px;color:var(--mu);margin-top:2px}
+.etotal{font-size:15px;font-weight:800;color:var(--p);white-space:nowrap}
 .dact{display:flex;gap:7px;margin-top:10px;flex-wrap:wrap}
 .badge{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:700;margin-top:5px}
 .b-ok{background:var(--ok-l);color:var(--ok)}
@@ -127,10 +133,12 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
     <button onclick="showTab('res')"><span class="ic">📊</span>Resumen</button>
     <button onclick="showTab('cob')"><span class="ic">💰</span>Cobros</button>
   </div>
+
   <div id="tab-reg" class="sec active">
     <div class="card">
-      <div class="card-title">📝 Nuevo día de trabajo</div>
-      <div class="fr"><label>Fecha</label><input type="date" id="inp-fecha"></div>
+      <div class="card-title">📝 Nuevo registro</div>
+      <div class="fr"><label>Fecha</label><input type="date" id="inp-fecha" onchange="avisoMismoDia()"></div>
+      <div class="same-day" id="same-day"></div>
       <div class="r2">
         <div class="fr"><label>Horas trabajadas</label><input type="number" id="inp-horas" placeholder="8" step="0.25" min="0" max="24" oninput="calcPrev()"></div>
         <div class="fr"><label>Horas extra</label><input type="number" id="inp-extra" placeholder="0" step="0.25" min="0" max="24" oninput="calcPrev()"></div>
@@ -139,7 +147,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
         <div class="fr"><label>€/hora normal</label><input type="number" id="inp-precio" placeholder="10.00" step="0.01" min="0" oninput="calcPrev()"></div>
         <div class="fr"><label>€/hora extra</label><input type="number" id="inp-precio-extra" placeholder="0.00" step="0.01" min="0" oninput="calcPrev()"></div>
       </div>
-      <div class="fr"><label>Notas</label><input type="text" id="inp-notas" placeholder="Opcional"></div>
+      <div class="fr"><label>Notas</label><input type="text" id="inp-notas" placeholder="Ej: obra A, mañana, cliente..."></div>
       <div class="prev">
         <div style="display:flex;justify-content:space-between;align-items:center">
           <div>
@@ -152,7 +160,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
           </div>
         </div>
       </div>
-      <button class="btn btn-p" onclick="pedirGuardarDia()">☁️ Guardar día</button>
+      <button class="btn btn-p" onclick="pedirGuardarDia()">☁️ Guardar registro</button>
     </div>
     <div class="card">
       <div class="card-title">⚙️ Precios por defecto</div>
@@ -163,6 +171,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
       <button class="btn btn-g btn-sm" onclick="guardarConfig()">Guardar configuración</button>
     </div>
   </div>
+
   <div id="tab-lst" class="sec">
     <div class="fil-row">
       <select id="fil-mes" onchange="renderListado()"><option value="">Todos los meses</option></select>
@@ -174,6 +183,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
     </div>
     <div id="lst-cont"><div class="loading">☁️ Cargando datos...</div></div>
   </div>
+
   <div id="tab-res" class="sec">
     <div class="fil-row">
       <select id="res-periodo" onchange="renderResumen()">
@@ -185,6 +195,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
     </div>
     <div id="res-cont"><div class="loading">☁️ Cargando datos...</div></div>
   </div>
+
   <div id="tab-cob" class="sec">
     <div class="card">
       <div class="card-title">💰 Registrar cobro</div>
@@ -214,6 +225,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
     </div>
   </div>
 </div>
+
 <div class="modal-wrap" id="modal-confirm">
   <div class="modal">
     <div class="modal-handle"></div>
@@ -226,10 +238,12 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
     </div>
   </div>
 </div>
+
 <div class="modal-wrap" id="modal-edit">
   <div class="modal">
     <div class="modal-handle"></div>
-    <h3>✏️ Editar día</h3>
+    <h3>✏️ Editar registro</h3>
+    <div class="fr"><label>Fecha</label><input type="date" id="ed-fecha"></div>
     <div class="r2">
       <div class="fr"><label>Horas normales</label><input type="number" id="ed-h" step="0.25" min="0"></div>
       <div class="fr"><label>Horas extra</label><input type="number" id="ed-he" step="0.25" min="0"></div>
@@ -245,10 +259,13 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
     </div>
   </div>
 </div>
+
 <div class="toast" id="toast"></div>
+
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js";
 import { getFirestore, doc, setDoc, getDoc, collection, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js";
+
 const firebaseConfig = {
   apiKey: "AIzaSyDXyGq4jNvWBHMr6-Z3YulrsLOJrnbzjKc",
   authDomain: "registro-horas-f966d.firebaseapp.com",
@@ -259,31 +276,36 @@ const firebaseConfig = {
 };
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
+
 const DIAS_SEM = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
 const MESES_N = ['','Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
-let diasCache = [], cobrosCache = [], cfg = { precio: 10, extra: 15 };
+let regs = [], cobrosCache = [], cfg = { precio: 10, extra: 15 };
 let editId = null, confirmAction = null;
+
+/* ---------- utilidades ---------- */
 function setSyncDot(s){const d=document.getElementById('sync-dot');d.className='sync-dot'+(s==='syncing'?' syncing':s==='offline'?' offline':'');document.getElementById('sync-txt').textContent=s==='syncing'?'Guardando':s==='offline'?'Sin conexión':'En la nube';}
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
 function eur(n){return (Math.round(n*100)/100).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';}
 function hText(h){const hh=Math.floor(h),mm=Math.round((h-hh)*60);return mm>0?hh+'h '+mm+'m':hh+'h';}
 function calcTotal(h,he,p,pe){return (h*p)+(he*(pe>0?pe:p));}
+function num(id,def){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?def:v;}
+function fechaTxt(f){const d=new Date(f+'T12:00:00');return DIAS_SEM[d.getDay()]+' '+f.split('-').reverse().join('/');}
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function diasUnicos(arr){return new Set(arr.map(r=>r.fecha)).size;}
+function hoyISO(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+
 function updHeader(){
-  const hoy=new Date().toISOString().slice(0,7);
-  const dm=diasCache.filter(d=>d.fecha.startsWith(hoy)).length;
-  const totG=diasCache.reduce((s,d)=>s+d.total,0);
+  const mes=hoyISO().slice(0,7);
+  const dm=diasUnicos(regs.filter(r=>r.fecha.startsWith(mes)));
+  const totG=regs.reduce((s,r)=>s+r.total,0);
   const totC=cobrosCache.reduce((s,c)=>s+(c.imp||0),0);
-  const pend=Math.max(0,totG-totC);
-  document.getElementById('hdr-pend').textContent=eur(pend);
-  document.getElementById('hdr-sub').textContent=dm+' días este mes · '+eur(totG)+' ganado total';
+  document.getElementById('hdr-pend').textContent=eur(Math.max(0,totG-totC));
+  document.getElementById('hdr-sub').textContent=dm+' días trabajados este mes · '+eur(totG)+' ganado total';
 }
+
 window.calcPrev=function(){
-  const h=parseFloat(document.getElementById('inp-horas').value)||0;
-  const he=parseFloat(document.getElementById('inp-extra').value)||0;
-  const p=parseFloat(document.getElementById('inp-precio').value)||cfg.precio;
-  const pe=parseFloat(document.getElementById('inp-precio-extra').value)||cfg.extra;
-  const total=calcTotal(h,he,p,pe);
-  document.getElementById('prev-total').textContent=eur(total);
+  const h=num('inp-horas',0),he=num('inp-extra',0),p=num('inp-precio',cfg.precio),pe=num('inp-precio-extra',cfg.extra);
+  document.getElementById('prev-total').textContent=eur(calcTotal(h,he,p,pe));
   document.getElementById('prev-htotal').textContent=hText(h+he);
   if(he>0){
     document.getElementById('prev-det').textContent=hText(h)+' × '+p+'€ + '+hText(he)+' extra × '+pe+'€';
@@ -293,16 +315,30 @@ window.calcPrev=function(){
     document.getElementById('prev-hdet').textContent='';
   }
 }
-function pedirConfirmacion(titulo,texto,detalleHTML,accion,btnTexto){
+
+window.avisoMismoDia=function(){
+  const f=document.getElementById('inp-fecha').value;
+  const ex=regs.filter(r=>r.fecha===f);
+  const el=document.getElementById('same-day');
+  if(f&&ex.length){
+    el.style.display='block';
+    el.textContent='ℹ️ Ya tienes '+ex.length+(ex.length===1?' registro':' registros')+' este día ('+eur(ex.reduce((s,r)=>s+r.total,0))+'). Si guardas, se añadirá uno más sin borrar nada.';
+  }else el.style.display='none';
+}
+
+/* ---------- confirmación ---------- */
+function pedirConfirmacion(titulo,texto,detalle,accion,btn){
   document.getElementById('confirm-title').textContent=titulo;
   document.getElementById('confirm-text').textContent=texto;
-  document.getElementById('confirm-detail').innerHTML=detalleHTML||'';
-  document.getElementById('confirm-ok').textContent=btnTexto||'Confirmar';
+  document.getElementById('confirm-detail').innerHTML=detalle||'';
+  document.getElementById('confirm-ok').textContent=btn||'Confirmar';
   confirmAction=accion;
   document.getElementById('modal-confirm').classList.add('open');
 }
 window.cerrarConfirm=function(){document.getElementById('modal-confirm').classList.remove('open');confirmAction=null;}
 document.getElementById('confirm-ok').addEventListener('click',()=>{if(confirmAction){const a=confirmAction;confirmAction=null;document.getElementById('modal-confirm').classList.remove('open');a();}});
+
+/* ---------- configuración ---------- */
 async function cargarConfig(){
   try{const snap=await getDoc(doc(db,'config','general'));
     if(snap.exists()){cfg=snap.data();
@@ -323,31 +359,36 @@ window.guardarConfig=async function(){
     toast('✅ Configuración guardada');
   }catch(e){setSyncDot('offline');toast('❌ Error al guardar');}
 }
+
+/* ---------- nuevo registro ---------- */
 window.pedirGuardarDia=function(){
   const fecha=document.getElementById('inp-fecha').value;
-  const h=parseFloat(document.getElementById('inp-horas').value)||0;
-  const he=parseFloat(document.getElementById('inp-extra').value)||0;
-  const p=parseFloat(document.getElementById('inp-precio').value)||cfg.precio;
-  const pe=parseFloat(document.getElementById('inp-precio-extra').value)||cfg.extra;
+  const h=num('inp-horas',0),he=num('inp-extra',0),p=num('inp-precio',cfg.precio),pe=num('inp-precio-extra',cfg.extra);
   if(!fecha){alert('Introduce la fecha');return;}
   if(h<=0&&he<=0){alert('Introduce al menos las horas trabajadas');return;}
   const total=calcTotal(h,he,p,pe);
-  const existe=diasCache.find(d=>d.fecha===fecha);
-  const f=new Date(fecha+'T12:00:00');
-  const fd=DIAS_SEM[f.getDay()]+' '+fecha.split('-').reverse().join('/');
-  const det='<div class="confirm-box">'+
-    '<div class="confirm-row"><span class="k">Fecha</span><span class="v">'+fd+'</span></div>'+
+  const ex=regs.filter(r=>r.fecha===fecha);
+  let det='<div class="confirm-box">'+
+    '<div class="confirm-row"><span class="k">Fecha</span><span class="v">'+fechaTxt(fecha)+'</span></div>'+
     '<div class="confirm-row"><span class="k">Horas</span><span class="v">'+hText(h)+(he>0?' + '+hText(he)+' extra':'')+'</span></div>'+
-    '<div class="confirm-row"><span class="k">Total del día</span><span class="v" style="color:var(--p)">'+eur(total)+'</span></div></div>';
-  pedirConfirmacion(existe?'¿Sobreescribir día?':'¿Guardar este día?',
-    existe?'Ya existe un registro para esta fecha. Se reemplazará por el nuevo.':'Se guardará en la nube y estará disponible en todos tus dispositivos.',
-    det,()=>guardarDia(fecha,h,he,p,pe,total),'☁️ Guardar');
+    '<div class="confirm-row"><span class="k">Importe</span><span class="v" style="color:var(--p)">'+eur(total)+'</span></div>';
+  if(ex.length){
+    const prev=ex.reduce((s,r)=>s+r.total,0);
+    det+='<div class="confirm-row" style="border-top:1px solid var(--bd);margin-top:6px;padding-top:8px"><span class="k">Ya registrado ese día</span><span class="v">'+eur(prev)+'</span></div>'+
+         '<div class="confirm-row"><span class="k">Total del día tras guardar</span><span class="v" style="color:var(--p)">'+eur(prev+total)+'</span></div>';
+  }
+  det+='</div>';
+  pedirConfirmacion(
+    ex.length?'⚠️ Ya hay registros este día':'¿Guardar este registro?',
+    ex.length?'Ya tienes '+ex.length+(ex.length===1?' registro':' registros')+' el '+fechaTxt(fecha)+'. Este se AÑADIRÁ como uno más; no se borrará ninguno.':'Se guardará en la nube y estará disponible en todos tus dispositivos.',
+    det,()=>guardarDia(fecha,h,he,p,pe,total),ex.length?'➕ Añadir otro':'☁️ Guardar');
 }
 async function guardarDia(fecha,h,he,p,pe,total){
   const notas=document.getElementById('inp-notas').value;
-  const dia={fecha,h,he,p,pe,notas,total,cobrado:false};
+  const id='r_'+Date.now()+'_'+Math.random().toString(36).slice(2,6);
+  const reg={id,fecha,h,he,p,pe,notas,total,cobrado:false,creado:Date.now()};
   setSyncDot('syncing');
-  try{await setDoc(doc(db,'dias',fecha),dia);setSyncDot('ok');
+  try{await setDoc(doc(db,'dias',id),reg);setSyncDot('ok');
     document.getElementById('inp-horas').value='';
     document.getElementById('inp-extra').value='';
     document.getElementById('inp-notas').value='';
@@ -355,91 +396,112 @@ async function guardarDia(fecha,h,he,p,pe,total){
     toast('✅ '+eur(total)+' guardado');
   }catch(e){setSyncDot('offline');toast('❌ Error. Comprueba la conexión');}
 }
-function estadoDia(d){
-  if(d.cobrado)return 'cobrado';
+
+/* ---------- estado de cobro ---------- */
+function estadoReg(r){
+  if(r.cobrado)return 'cobrado';
   return cobrosCache.some(c=>{
-    if(c.tipo==='hasta')return d.fecha<=c.f1;
-    if(c.tipo==='dia')return d.fecha===c.f1;
-    if(c.tipo==='rango')return d.fecha>=c.f1&&d.fecha<=(c.f2||c.f1);
+    if(c.tipo==='hasta')return r.fecha<=c.f1;
+    if(c.tipo==='dia')return r.fecha===c.f1;
+    if(c.tipo==='rango')return r.fecha>=c.f1&&r.fecha<=(c.f2||c.f1);
     return false;
   })?'cobrado':'pendiente';
 }
+
 function poblarFiltros(){
-  const meses=[...new Set(diasCache.map(d=>d.fecha.slice(0,7)))].sort().reverse();
+  const meses=[...new Set(regs.map(r=>r.fecha.slice(0,7)))].sort().reverse();
   const sel=document.getElementById('fil-mes');const act=sel.value;
   sel.innerHTML='<option value="">Todos los meses</option>';
-  meses.forEach(m=>{const parts=m.split('-');const o=document.createElement('option');
-    o.value=m;o.textContent=MESES_N[parseInt(parts[1])]+' '+parts[0];
+  meses.forEach(m=>{const pt=m.split('-');const o=document.createElement('option');
+    o.value=m;o.textContent=MESES_N[parseInt(pt[1])]+' '+pt[0];
     if(m===act)o.selected=true;sel.appendChild(o);});
 }
+
+/* ---------- listado agrupado por día ---------- */
 window.renderListado=function(){
   const fm=document.getElementById('fil-mes').value;
   const fe=document.getElementById('fil-est').value;
-  let dias=[...diasCache].sort((a,b)=>a.fecha>b.fecha?-1:1);
-  if(fm)dias=dias.filter(d=>d.fecha.startsWith(fm));
-  if(fe)dias=dias.filter(d=>estadoDia(d)===fe);
+  let lista=[...regs];
+  if(fm)lista=lista.filter(r=>r.fecha.startsWith(fm));
+  if(fe)lista=lista.filter(r=>estadoReg(r)===fe);
   const cont=document.getElementById('lst-cont');
-  if(!dias.length){cont.innerHTML='<div class="empty"><span class="ic">📋</span>No hay registros con estos filtros</div>';return;}
-  cont.innerHTML=dias.map(d=>{
-    const est=estadoDia(d);
-    const f=new Date(d.fecha+'T12:00:00');
-    const fd=DIAS_SEM[f.getDay()]+' '+d.fecha.split('-').reverse().join('/');
-    return '<div class="day-item '+(est==='cobrado'?'paid':'')+'">'+
-      '<div class="dh"><div>'+
-      '<div class="ddate">'+fd+'</div>'+
-      '<div class="ddetail">'+hText(d.h)+' normales'+(d.he>0?' + '+hText(d.he)+' extra':'')+' · '+d.p+'€/h'+(d.he>0?' | '+d.pe+'€/h extra':'')+'</div>'+
-      (d.notas?'<div style="font-size:11px;color:var(--mu);margin-top:3px">📝 '+d.notas+'</div>':'')+
-      '<span class="badge '+(est==='cobrado'?'b-ok':'b-pend')+'">'+(est==='cobrado'?'✓ Cobrado':'⏳ Pendiente')+'</span>'+
-      '</div><div style="text-align:right"><div class="dtotal">'+eur(d.total)+'</div></div></div>'+
-      '<div class="dact">'+
-      '<button class="btn btn-g btn-sm" onclick="abrirEdit(\''+d.fecha+'\')">✏️ Editar</button>'+
-      (est!=='cobrado'?'<button class="btn btn-ok btn-sm" onclick="pedirMarcarCob(\''+d.fecha+'\',true)">✓ Cobrado</button>':'<button class="btn btn-g btn-sm" onclick="pedirMarcarCob(\''+d.fecha+'\',false)">↩ Pendiente</button>')+
-      '<button class="btn btn-dan btn-sm" onclick="pedirBorrarDia(\''+d.fecha+'\')">🗑</button>'+
-      '</div></div>';
+  if(!lista.length){cont.innerHTML='<div class="empty"><span class="ic">📋</span>No hay registros con estos filtros</div>';return;}
+  const grupos={};
+  lista.forEach(r=>{(grupos[r.fecha]=grupos[r.fecha]||[]).push(r);});
+  const fechas=Object.keys(grupos).sort().reverse();
+  cont.innerHTML=fechas.map(f=>{
+    const items=grupos[f].sort((a,b)=>(a.creado||0)-(b.creado||0));
+    const totDia=items.reduce((s,r)=>s+r.total,0);
+    const todoCob=items.every(r=>estadoReg(r)==='cobrado');
+    return '<div class="day-item '+(todoCob?'paid':'')+'">'+
+      '<div class="dh"><div><div class="ddate">'+fechaTxt(f)+'</div>'+
+      (items.length>1?'<div class="count-tag">'+items.length+' registros</div>':'')+
+      '</div><div class="dtotal">'+eur(totDia)+'</div></div>'+
+      items.map(r=>{
+        const est=estadoReg(r);
+        return '<div class="entry"><div class="entry-top"><div>'+
+          '<div class="ddetail">'+hText(r.h)+' normales'+(r.he>0?' + '+hText(r.he)+' extra':'')+'</div>'+
+          '<div class="dsub">'+r.p+' €/h'+(r.he>0?' · extra '+r.pe+' €/h':'')+'</div>'+
+          (r.notas?'<div class="dsub">📝 '+esc(r.notas)+'</div>':'')+
+          '<span class="badge '+(est==='cobrado'?'b-ok':'b-pend')+'">'+(est==='cobrado'?'✓ Cobrado':'⏳ Pendiente')+'</span>'+
+          '</div>'+(items.length>1?'<div class="etotal">'+eur(r.total)+'</div>':'')+'</div>'+
+          '<div class="dact">'+
+          '<button class="btn btn-g btn-sm" onclick="abrirEdit(\''+r.id+'\')">✏️ Editar</button>'+
+          (est!=='cobrado'?'<button class="btn btn-ok btn-sm" onclick="pedirMarcarCob(\''+r.id+'\',true)">✓ Cobrado</button>':'<button class="btn btn-g btn-sm" onclick="pedirMarcarCob(\''+r.id+'\',false)">↩ Pendiente</button>')+
+          '<button class="btn btn-dan btn-sm" onclick="pedirBorrarDia(\''+r.id+'\')">🗑</button>'+
+          '</div></div>';
+      }).join('')+
+      '</div>';
   }).join('');
 }
+
+/* ---------- resumen ---------- */
 window.renderResumen=function(){
   const per=document.getElementById('res-periodo').value;
-  const hoy=new Date();let dias=[...diasCache];
-  if(per==='semana'){const lun=new Date(hoy);lun.setDate(hoy.getDate()-(hoy.getDay()===0?6:hoy.getDay()-1));dias=dias.filter(d=>d.fecha>=lun.toISOString().slice(0,10));}
-  else if(per==='mes')dias=dias.filter(d=>d.fecha.startsWith(hoy.toISOString().slice(0,7)));
-  else if(per==='año')dias=dias.filter(d=>d.fecha.startsWith(hoy.getFullYear().toString()));
-  const tot=dias.reduce((s,d)=>s+d.total,0);
-  const hTot=dias.reduce((s,d)=>s+d.h+d.he,0);
-  const cob=dias.filter(d=>estadoDia(d)==='cobrado').reduce((s,d)=>s+d.total,0);
-  const pend=tot-cob;
+  const hoy=new Date();let lista=[...regs];
+  if(per==='semana'){const lun=new Date(hoy);lun.setDate(hoy.getDate()-(hoy.getDay()===0?6:hoy.getDay()-1));
+    const ini=lun.getFullYear()+'-'+String(lun.getMonth()+1).padStart(2,'0')+'-'+String(lun.getDate()).padStart(2,'0');
+    lista=lista.filter(r=>r.fecha>=ini);}
+  else if(per==='mes')lista=lista.filter(r=>r.fecha.startsWith(hoyISO().slice(0,7)));
+  else if(per==='año')lista=lista.filter(r=>r.fecha.startsWith(String(hoy.getFullYear())));
+  const tot=lista.reduce((s,r)=>s+r.total,0);
+  const hTot=lista.reduce((s,r)=>s+r.h+r.he,0);
+  const cob=lista.filter(r=>estadoReg(r)==='cobrado').reduce((s,r)=>s+r.total,0);
+  const ndias=diasUnicos(lista);
   const ptexto={semana:'Esta semana',mes:'Este mes',año:'Este año',todo:'Total acumulado'};
   let desglose='';
   if(per==='todo'){
-    const pm={};diasCache.forEach(d=>{const m=d.fecha.slice(0,7);if(!pm[m])pm[m]={t:0,n:0};pm[m].t+=d.total;pm[m].n++;});
+    const pm={};regs.forEach(r=>{const m=r.fecha.slice(0,7);if(!pm[m])pm[m]={t:0,f:new Set()};pm[m].t+=r.total;pm[m].f.add(r.fecha);});
     const ms=Object.keys(pm).sort().reverse();
-    if(ms.length)desglose='<div class="card"><div class="card-title">📅 Por mes</div>'+ms.map(m=>{const parts=m.split('-');
-      return '<div class="month-row"><div><div style="font-weight:700;font-size:14px">'+MESES_N[parseInt(parts[1])]+' '+parts[0]+'</div><div style="font-size:11px;color:var(--mu)">'+pm[m].n+' días</div></div><div style="font-weight:800;color:var(--p);font-size:16px">'+eur(pm[m].t)+'</div></div>';}).join('')+'</div>';
+    if(ms.length)desglose='<div class="card"><div class="card-title">📅 Por mes</div>'+ms.map(m=>{const pt=m.split('-');
+      return '<div class="month-row"><div><div style="font-weight:700;font-size:14px">'+MESES_N[parseInt(pt[1])]+' '+pt[0]+'</div><div style="font-size:11px;color:var(--mu)">'+pm[m].f.size+' días</div></div><div style="font-weight:800;color:var(--p);font-size:16px">'+eur(pm[m].t)+'</div></div>';}).join('')+'</div>';
   }
   document.getElementById('res-cont').innerHTML=
     '<div class="cloud-bar">☁️ Datos sincronizados · seguros en cualquier dispositivo</div>'+
-    '<div class="card"><div class="big-num"><div class="label">'+ptexto[per]+'</div><div class="monto">'+eur(tot)+'</div><div class="label">'+dias.length+' días · '+hText(hTot)+'</div></div></div>'+
+    '<div class="card"><div class="big-num"><div class="label">'+ptexto[per]+'</div><div class="monto">'+eur(tot)+'</div><div class="label">'+ndias+' días · '+hText(hTot)+'</div></div></div>'+
     '<div class="stat-grid">'+
     '<div class="stat"><div class="val" style="color:var(--ok)">'+eur(cob)+'</div><div class="lbl">Cobrado</div></div>'+
-    '<div class="stat"><div class="val" style="color:var(--acc)">'+eur(pend)+'</div><div class="lbl">Pendiente</div></div>'+
-    '<div class="stat"><div class="val" style="color:var(--p)">'+dias.length+'</div><div class="lbl">Días</div></div>'+
+    '<div class="stat"><div class="val" style="color:var(--acc)">'+eur(tot-cob)+'</div><div class="lbl">Pendiente</div></div>'+
+    '<div class="stat"><div class="val" style="color:var(--p)">'+ndias+'</div><div class="lbl">Días trabajados</div></div>'+
     '<div class="stat"><div class="val" style="color:var(--p)">'+hText(hTot)+'</div><div class="lbl">Horas totales</div></div>'+
     '</div>'+desglose+
     '<div class="card"><div class="card-title">📤 Exportar</div><button class="btn btn-g btn-sm" onclick="exportCSV()">📄 Descargar CSV (Excel)</button></div>';
 }
+
+/* ---------- cobros ---------- */
 window.renderCobros=function(){
-  const totG=diasCache.reduce((s,d)=>s+d.total,0);
+  const totG=regs.reduce((s,r)=>s+r.total,0);
   const totC=cobrosCache.reduce((s,c)=>s+(c.imp||0),0);
   const pend=Math.max(0,totG-totC);
   document.getElementById('bal-cont').innerHTML=
-    '<div class="confirm-row" style="padding:8px 0;border-bottom:1px solid var(--bd)"><span class="k" style="color:var(--mu)">Total ganado</span><span class="v">'+eur(totG)+'</span></div>'+
-    '<div class="confirm-row" style="padding:8px 0;border-bottom:1px solid var(--bd)"><span class="k" style="color:var(--mu)">Total cobrado</span><span class="v" style="color:var(--ok)">'+eur(totC)+'</span></div>'+
+    '<div class="confirm-row" style="padding:8px 0;border-bottom:1px solid var(--bd)"><span class="k">Total ganado</span><span class="v">'+eur(totG)+'</span></div>'+
+    '<div class="confirm-row" style="padding:8px 0;border-bottom:1px solid var(--bd)"><span class="k">Total cobrado</span><span class="v" style="color:var(--ok)">'+eur(totC)+'</span></div>'+
     '<div class="confirm-row" style="padding:10px 0"><span style="font-weight:700">Pendiente</span><span style="font-weight:800;font-size:17px;color:'+(pend>0?'var(--acc)':'var(--ok)')+'">'+eur(pend)+'</span></div>';
   const hist=document.getElementById('cob-hist');
   if(!cobrosCache.length){hist.innerHTML='<div style="color:var(--mu);font-size:13px;text-align:center;padding:12px">Sin cobros aún</div>';return;}
-  hist.innerHTML=cobrosCache.slice().reverse().map(c=>{
+  hist.innerHTML=cobrosCache.slice().sort((a,b)=>a.id<b.id?1:-1).map(c=>{
     const tipo=c.tipo==='hasta'?'Hasta '+c.f1:c.tipo==='dia'?'Día '+c.f1:c.f1+' → '+c.f2;
-    return '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--bd)"><div><div style="font-size:13px;font-weight:700">💰 '+tipo+'</div><div style="font-size:11px;color:var(--mu)">'+(c.notas||'')+'</div></div><div style="display:flex;align-items:center;gap:8px">'+(c.imp>0?'<span style="font-weight:800;color:var(--p)">'+eur(c.imp)+'</span>':'')+'<button class="btn btn-dan btn-sm" onclick="pedirBorrarCobro(\''+c.id+'\')">✕</button></div></div>';
+    return '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--bd)"><div><div style="font-size:13px;font-weight:700">💰 '+tipo+'</div><div style="font-size:11px;color:var(--mu)">'+esc(c.notas)+'</div></div><div style="display:flex;align-items:center;gap:8px">'+(c.imp>0?'<span style="font-weight:800;color:var(--p)">'+eur(c.imp)+'</span>':'')+'<button class="btn btn-dan btn-sm" onclick="pedirBorrarCobro(\''+c.id+'\')">✕</button></div></div>';
   }).join('');
 }
 window.tipoCobro=function(){
@@ -451,7 +513,7 @@ window.pedirRegistrarCobro=function(){
   const tipo=document.getElementById('cob-tipo').value;
   const f1=document.getElementById('cob-f1').value;
   const f2=document.getElementById('cob-f2').value;
-  const imp=parseFloat(document.getElementById('cob-imp').value)||0;
+  const imp=num('cob-imp',0);
   if(!f1){alert('Selecciona una fecha');return;}
   if(tipo==='rango'&&!f2){alert('Selecciona la fecha final');return;}
   const tipoT=tipo==='hasta'?'Cobrado hasta '+f1:tipo==='dia'?'Día '+f1:'Del '+f1+' al '+f2;
@@ -461,96 +523,110 @@ window.pedirRegistrarCobro=function(){
 async function registrarCobro(tipo,f1,f2,imp){
   const notas=document.getElementById('cob-notas').value;
   const id='cobro_'+Date.now();
-  const cobro={id,tipo,f1,f2:tipo==='rango'?f2:'',imp,notas};
   setSyncDot('syncing');
-  try{await setDoc(doc(db,'cobros',id),cobro);setSyncDot('ok');
-    document.getElementById('cob-f1').value='';document.getElementById('cob-f2').value='';
-    document.getElementById('cob-imp').value='';document.getElementById('cob-notas').value='';
+  try{await setDoc(doc(db,'cobros',id),{id,tipo,f1,f2:tipo==='rango'?f2:'',imp,notas});setSyncDot('ok');
+    ['cob-f1','cob-f2','cob-imp','cob-notas'].forEach(i=>document.getElementById(i).value='');
     toast('✅ Cobro registrado');
   }catch(e){setSyncDot('offline');toast('❌ Error al guardar');}
 }
-window.pedirMarcarCob=function(fecha,val){
-  pedirConfirmacion(val?'¿Marcar como cobrado?':'¿Marcar como pendiente?',
-    val?'Este día pasará a estar cobrado.':'Este día volverá a estar pendiente de cobro.','',
-    ()=>marcarCob(fecha,val),val?'✓ Sí, cobrado':'↩ Sí, pendiente');
-}
-async function marcarCob(fecha,val){
-  setSyncDot('syncing');
-  try{const d=diasCache.find(x=>x.fecha===fecha);if(d){d.cobrado=val;await setDoc(doc(db,'dias',fecha),d);}setSyncDot('ok');toast('✅ Actualizado');}
-  catch(e){setSyncDot('offline');}
-}
-window.pedirBorrarDia=function(fecha){
-  pedirConfirmacion('¿Eliminar este día?','Esta acción no se puede deshacer. El registro se borrará de la nube.','',
-    ()=>borrarDia(fecha),'🗑 Sí, eliminar');
-}
-async function borrarDia(fecha){
-  setSyncDot('syncing');
-  try{await deleteDoc(doc(db,'dias',fecha));setSyncDot('ok');toast('🗑 Día eliminado');}
-  catch(e){setSyncDot('offline');toast('❌ Error al eliminar');}
-}
 window.pedirBorrarCobro=function(id){
-  pedirConfirmacion('¿Eliminar este cobro?','Esta acción no se puede deshacer.','',
-    ()=>borrarCobro(id),'🗑 Sí, eliminar');
+  pedirConfirmacion('¿Eliminar este cobro?','Esta acción no se puede deshacer.','',()=>borrarCobro(id),'🗑 Sí, eliminar');
 }
 async function borrarCobro(id){
   setSyncDot('syncing');
   try{await deleteDoc(doc(db,'cobros',id));setSyncDot('ok');toast('🗑 Cobro eliminado');}
   catch(e){setSyncDot('offline');toast('❌ Error al eliminar');}
 }
-window.abrirEdit=function(fecha){
-  editId=fecha;const d=diasCache.find(x=>x.fecha===fecha);if(!d)return;
-  document.getElementById('ed-h').value=d.h;
-  document.getElementById('ed-he').value=d.he;
-  document.getElementById('ed-p').value=d.p;
-  document.getElementById('ed-pe').value=d.pe;
-  document.getElementById('ed-n').value=d.notas||'';
+
+/* ---------- acciones sobre registros ---------- */
+function datosReg(r){const c={...r};return c;}
+window.pedirMarcarCob=function(id,val){
+  const r=regs.find(x=>x.id===id);if(!r)return;
+  const det='<div class="confirm-box"><div class="confirm-row"><span class="k">'+fechaTxt(r.fecha)+'</span><span class="v">'+eur(r.total)+'</span></div></div>';
+  pedirConfirmacion(val?'¿Marcar como cobrado?':'¿Marcar como pendiente?',
+    val?'Este registro pasará a estar cobrado.':'Este registro volverá a estar pendiente de cobro.',det,
+    ()=>marcarCob(id,val),val?'✓ Sí, cobrado':'↩ Sí, pendiente');
+}
+async function marcarCob(id,val){
+  const r=regs.find(x=>x.id===id);if(!r)return;
+  setSyncDot('syncing');
+  try{await setDoc(doc(db,'dias',id),{...datosReg(r),cobrado:val});setSyncDot('ok');toast('✅ Actualizado');}
+  catch(e){setSyncDot('offline');toast('❌ Error');}
+}
+window.pedirBorrarDia=function(id){
+  const r=regs.find(x=>x.id===id);if(!r)return;
+  const det='<div class="confirm-box"><div class="confirm-row"><span class="k">'+fechaTxt(r.fecha)+'</span><span class="v">'+hText(r.h+r.he)+' · '+eur(r.total)+'</span></div>'+(r.notas?'<div class="confirm-row"><span class="k">Notas</span><span class="v">'+esc(r.notas)+'</span></div>':'')+'</div>';
+  pedirConfirmacion('¿Eliminar este registro?','Solo se borrará este registro. Los demás del mismo día se mantienen. No se puede deshacer.',det,
+    ()=>borrarDia(id),'🗑 Sí, eliminar');
+}
+async function borrarDia(id){
+  setSyncDot('syncing');
+  try{await deleteDoc(doc(db,'dias',id));setSyncDot('ok');toast('🗑 Registro eliminado');}
+  catch(e){setSyncDot('offline');toast('❌ Error al eliminar');}
+}
+window.abrirEdit=function(id){
+  const r=regs.find(x=>x.id===id);if(!r)return;
+  editId=id;
+  document.getElementById('ed-fecha').value=r.fecha;
+  document.getElementById('ed-h').value=r.h;
+  document.getElementById('ed-he').value=r.he;
+  document.getElementById('ed-p').value=r.p;
+  document.getElementById('ed-pe').value=r.pe;
+  document.getElementById('ed-n').value=r.notas||'';
   document.getElementById('modal-edit').classList.add('open');
 }
 window.pedirGuardarEdit=function(){
-  if(!editId)return;
-  const d=diasCache.find(x=>x.fecha===editId);if(!d)return;
-  const h=parseFloat(document.getElementById('ed-h').value)||d.h;
-  const he=parseFloat(document.getElementById('ed-he').value)||0;
-  const p=parseFloat(document.getElementById('ed-p').value)||d.p;
-  const pe=parseFloat(document.getElementById('ed-pe').value)||d.pe;
+  const r=regs.find(x=>x.id===editId);if(!r)return;
+  const fecha=document.getElementById('ed-fecha').value||r.fecha;
+  const h=num('ed-h',r.h),he=num('ed-he',0),p=num('ed-p',r.p),pe=num('ed-pe',r.pe);
+  if(h<=0&&he<=0){alert('Introduce al menos las horas trabajadas');return;}
   const total=calcTotal(h,he,p,pe);
-  const det='<div class="confirm-box"><div class="confirm-row"><span class="k">Nuevo total</span><span class="v" style="color:var(--p)">'+eur(total)+'</span></div></div>';
-  pedirConfirmacion('¿Guardar cambios?','Se actualizará el registro en la nube.',det,
-    ()=>guardarEdit(h,he,p,pe,total),'✓ Guardar');
+  const det='<div class="confirm-box">'+
+    '<div class="confirm-row"><span class="k">Fecha</span><span class="v">'+fechaTxt(fecha)+'</span></div>'+
+    '<div class="confirm-row"><span class="k">Antes</span><span class="v">'+eur(r.total)+'</span></div>'+
+    '<div class="confirm-row"><span class="k">Ahora</span><span class="v" style="color:var(--p)">'+eur(total)+'</span></div></div>';
+  pedirConfirmacion('¿Guardar cambios?','Se actualizará solo este registro.',det,
+    ()=>guardarEdit(fecha,h,he,p,pe,total),'✓ Guardar');
 }
-async function guardarEdit(h,he,p,pe,total){
-  const d=diasCache.find(x=>x.fecha===editId);if(!d)return;
-  d.h=h;d.he=he;d.p=p;d.pe=pe;d.notas=document.getElementById('ed-n').value;d.total=total;
+async function guardarEdit(fecha,h,he,p,pe,total){
+  const r=regs.find(x=>x.id===editId);if(!r)return;
+  const nuevo={...datosReg(r),fecha,h,he,p,pe,total,notas:document.getElementById('ed-n').value};
   setSyncDot('syncing');
-  try{await setDoc(doc(db,'dias',editId),d);setSyncDot('ok');toast('✅ Día actualizado');cerrarModal();}
+  try{await setDoc(doc(db,'dias',editId),nuevo);setSyncDot('ok');toast('✅ Registro actualizado');cerrarModal();}
   catch(e){setSyncDot('offline');toast('❌ Error al guardar');}
 }
 window.cerrarModal=function(){document.getElementById('modal-edit').classList.remove('open');editId=null;}
+
 window.exportCSV=function(){
   const cab=['Fecha','Día','H.Normales','H.Extra','H.Total','€/h normal','€/h extra','Total €','Estado','Notas'];
-  const filas=[...diasCache].sort((a,b)=>a.fecha>b.fecha?-1:1).map(d=>{const f=new Date(d.fecha+'T12:00:00');
-    return [d.fecha,DIAS_SEM[f.getDay()],d.h.toFixed(2),d.he.toFixed(2),(d.h+d.he).toFixed(2),d.p,d.pe,d.total.toFixed(2),estadoDia(d),d.notas||''].join(',');});
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([[cab.join(','),...filas].join('\n')],{type:'text/csv'}));a.download='registro_horas.csv';a.click();
+  const filas=[...regs].sort((a,b)=>a.fecha===b.fecha?(a.creado||0)-(b.creado||0):(a.fecha>b.fecha?-1:1)).map(r=>{const d=new Date(r.fecha+'T12:00:00');
+    return [r.fecha,DIAS_SEM[d.getDay()],r.h.toFixed(2),r.he.toFixed(2),(r.h+r.he).toFixed(2),r.p,r.pe,r.total.toFixed(2),estadoReg(r),'"'+String(r.notas||'').replace(/"/g,'""')+'"'].join(',');});
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+[cab.join(','),...filas].join('\n')],{type:'text/csv'}));a.download='registro_horas.csv';a.click();
 }
+
 window.showTab=function(tab){
   document.querySelectorAll('.sec').forEach(s=>s.classList.remove('active'));
   document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
   document.getElementById('tab-'+tab).classList.add('active');
-  const tabs=['reg','lst','res','cob'];
-  document.querySelectorAll('.nav button')[tabs.indexOf(tab)].classList.add('active');
+  document.querySelectorAll('.nav button')[['reg','lst','res','cob'].indexOf(tab)].classList.add('active');
   if(tab==='lst')renderListado();if(tab==='res')renderResumen();if(tab==='cob')renderCobros();
 }
+
+function refrescar(){poblarFiltros();updHeader();renderListado();renderResumen();renderCobros();avisoMismoDia();}
+
 async function inicializar(){
-  document.getElementById('inp-fecha').value=new Date().toISOString().slice(0,10);
+  document.getElementById('inp-fecha').value=hoyISO();
   await cargarConfig();
+  calcPrev();
   onSnapshot(collection(db,'dias'),snap=>{
-    diasCache=snap.docs.map(d=>d.data());
-    poblarFiltros();updHeader();renderListado();renderResumen();renderCobros();setSyncDot('ok');
-  },err=>setSyncDot('offline'));
+    // el id del documento es el identificador real: así los registros antiguos (guardados con la fecha como id) siguen funcionando
+    regs=snap.docs.map(d=>{const x=d.data();return {...x,id:d.id,h:x.h||0,he:x.he||0,p:x.p||0,pe:x.pe||0,total:x.total||0};});
+    refrescar();setSyncDot('ok');
+  },()=>setSyncDot('offline'));
   onSnapshot(collection(db,'cobros'),snap=>{
-    cobrosCache=snap.docs.map(d=>d.data());
-    updHeader();renderListado();renderCobros();renderResumen();
-  },err=>setSyncDot('offline'));
+    cobrosCache=snap.docs.map(d=>({...d.data(),id:d.id}));
+    refrescar();
+  },()=>setSyncDot('offline'));
 }
 inicializar();
 </script>
