@@ -113,10 +113,23 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
 .confirm-row .v{font-weight:700}
 .toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--bg);padding:13px 22px;border-radius:30px;font-size:13.5px;font-weight:700;z-index:999;opacity:0;transition:all .35s cubic-bezier(.16,1,.3,1);pointer-events:none;white-space:nowrap;box-shadow:var(--shadow-lg)}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.login{position:fixed;inset:0;z-index:400;background:var(--grad);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:32px;text-align:center}
+.login h1{font-size:26px;font-weight:800}
+.login p{font-size:14px;line-height:1.6;max-width:300px}
+.login .btn{max-width:300px;background:#fff;color:#0f5132}
+.login .err{background:rgba(0,0,0,.3);border-radius:12px;padding:12px 14px;display:none}
+body.dentro .login{display:none}
+body:not(.dentro) .app{display:none}
 .loading{text-align:center;padding:30px;color:var(--mu);font-size:14px}
 </style>
 </head>
 <body>
+<div class="login" id="login">
+  <h1>⏱ Registro de Horas</h1>
+  <p id="login-msg">Comprobando tu sesión...</p>
+  <p class="err" id="login-err"></p>
+  <button class="btn" id="btn-entrar" style="display:none" onclick="entrar()">Entrar con Google</button>
+</div>
 <div class="app">
   <div class="header-bar">
     <div class="header-top">
@@ -169,6 +182,11 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
         <div class="fr"><label>€/hora extra</label><input type="number" id="cfg-extra" placeholder="15.00" step="0.01" min="0"></div>
       </div>
       <button class="btn btn-g btn-sm" onclick="guardarConfig()">Guardar configuración</button>
+    </div>
+    <div class="card">
+      <div class="card-title">🔒 Sesión</div>
+      <div class="confirm-msg" id="cuenta" style="margin-bottom:12px"></div>
+      <button class="btn btn-g btn-sm" onclick="pedirSalir()">Cerrar sesión</button>
     </div>
   </div>
 
@@ -264,6 +282,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js";
 import { getFirestore, doc, setDoc, getDoc, collection, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -276,6 +295,8 @@ const firebaseConfig = {
 };
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
+const auth = getAuth(app);
+let bajas = [];
 
 const DIAS_SEM = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
 const MESES_N = ['','Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
@@ -291,6 +312,9 @@ function calcTotal(h,he,p,pe){return (h*p)+(he*(pe>0?pe:p));}
 function num(id,def){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?def:v;}
 function fechaTxt(f){const d=new Date(f+'T12:00:00');return DIAS_SEM[d.getDay()]+' '+f.split('-').reverse().join('/');}
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function aNum(v){const n=Number(v);return Number.isFinite(n)?n:0;}
+function idOk(id){return /^[\w-]+$/.test(id);}
+function fechaOk(f){return /^\d{4}-\d{2}-\d{2}$/.test(f);}
 function diasUnicos(arr){return new Set(arr.map(r=>r.fecha)).size;}
 function hoyISO(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 
@@ -341,17 +365,21 @@ document.getElementById('confirm-ok').addEventListener('click',()=>{if(confirmAc
 /* ---------- configuración ---------- */
 async function cargarConfig(){
   try{const snap=await getDoc(doc(db,'config','general'));
-    if(snap.exists()){cfg=snap.data();
+    if(snap.exists()){const c=snap.data();cfg={precio:aNum(c.precio),extra:aNum(c.extra)};
       document.getElementById('cfg-precio').value=cfg.precio;
       document.getElementById('cfg-extra').value=cfg.extra;
       document.getElementById('inp-precio').value=cfg.precio;
       document.getElementById('inp-precio-extra').value=cfg.extra;}
   }catch(e){}
 }
-window.guardarConfig=async function(){
+window.guardarConfig=function(){
   const p=parseFloat(document.getElementById('cfg-precio').value);
   const pe=parseFloat(document.getElementById('cfg-extra').value);
   if(isNaN(p)){alert('Precio inválido');return;}
+  const det='<div class="confirm-box"><div class="confirm-row"><span class="k">€/hora normal</span><span class="v">'+eur(p)+'</span></div><div class="confirm-row"><span class="k">€/hora extra</span><span class="v">'+eur(pe||0)+'</span></div></div>';
+  pedirConfirmacion('¿Cambiar los precios por defecto?','Los registros ya guardados no cambian.',det,()=>aplicarConfig(p,pe),'✓ Guardar');
+}
+async function aplicarConfig(p,pe){
   cfg={precio:p,extra:pe||0};setSyncDot('syncing');
   try{await setDoc(doc(db,'config','general'),cfg);setSyncDot('ok');
     document.getElementById('inp-precio').value=p;
@@ -500,7 +528,7 @@ window.renderCobros=function(){
   const hist=document.getElementById('cob-hist');
   if(!cobrosCache.length){hist.innerHTML='<div style="color:var(--mu);font-size:13px;text-align:center;padding:12px">Sin cobros aún</div>';return;}
   hist.innerHTML=cobrosCache.slice().sort((a,b)=>a.id<b.id?1:-1).map(c=>{
-    const tipo=c.tipo==='hasta'?'Hasta '+c.f1:c.tipo==='dia'?'Día '+c.f1:c.f1+' → '+c.f2;
+    const tipo=c.tipo==='hasta'?'Hasta '+c.f1:c.tipo==='dia'?'Día '+c.f1:c.f1+' → '+(c.f2||c.f1);
     return '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--bd)"><div><div style="font-size:13px;font-weight:700">💰 '+tipo+'</div><div style="font-size:11px;color:var(--mu)">'+esc(c.notas)+'</div></div><div style="display:flex;align-items:center;gap:8px">'+(c.imp>0?'<span style="font-weight:800;color:var(--p)">'+eur(c.imp)+'</span>':'')+'<button class="btn btn-dan btn-sm" onclick="pedirBorrarCobro(\''+c.id+'\')">✕</button></div></div>';
   }).join('');
 }
@@ -600,7 +628,7 @@ window.cerrarModal=function(){document.getElementById('modal-edit').classList.re
 window.exportCSV=function(){
   const cab=['Fecha','Día','H.Normales','H.Extra','H.Total','€/h normal','€/h extra','Total €','Estado','Notas'];
   const filas=[...regs].sort((a,b)=>a.fecha===b.fecha?(a.creado||0)-(b.creado||0):(a.fecha>b.fecha?-1:1)).map(r=>{const d=new Date(r.fecha+'T12:00:00');
-    return [r.fecha,DIAS_SEM[d.getDay()],r.h.toFixed(2),r.he.toFixed(2),(r.h+r.he).toFixed(2),r.p,r.pe,r.total.toFixed(2),estadoReg(r),'"'+String(r.notas||'').replace(/"/g,'""')+'"'].join(',');});
+    return [r.fecha,DIAS_SEM[d.getDay()],r.h.toFixed(2),r.he.toFixed(2),(r.h+r.he).toFixed(2),r.p,r.pe,r.total.toFixed(2),estadoReg(r),'"'+String(r.notas||'').replace(/^(?=[=+\-@])/,"'").replace(/"/g,'""')+'"'].join(',');});
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+[cab.join(','),...filas].join('\n')],{type:'text/csv'}));a.download='registro_horas.csv';a.click();
 }
 
@@ -614,21 +642,56 @@ window.showTab=function(tab){
 
 function refrescar(){poblarFiltros();updHeader();renderListado();renderResumen();renderCobros();avisoMismoDia();}
 
-async function inicializar(){
+function abrirDatos(){
   document.getElementById('inp-fecha').value=hoyISO();
-  await cargarConfig();
-  calcPrev();
-  onSnapshot(collection(db,'dias'),snap=>{
-    // el id del documento es el identificador real: así los registros antiguos (guardados con la fecha como id) siguen funcionando
-    regs=snap.docs.map(d=>{const x=d.data();return {...x,id:d.id,h:x.h||0,he:x.he||0,p:x.p||0,pe:x.pe||0,total:x.total||0};});
+  cargarConfig().then(()=>calcPrev());
+  bajas.push(onSnapshot(collection(db,'dias'),snap=>{
+    // el id del documento es el identificador real: los registros antiguos (con la fecha como id) siguen funcionando
+    regs=snap.docs.map(d=>{const x=d.data();return {...x,id:d.id,h:aNum(x.h),he:aNum(x.he),p:aNum(x.p),pe:aNum(x.pe),total:aNum(x.total),creado:aNum(x.creado)};}).filter(r=>idOk(r.id)&&fechaOk(r.fecha));
+    document.body.classList.add('dentro');
     refrescar();setSyncDot('ok');
-  },()=>setSyncDot('offline'));
-  onSnapshot(collection(db,'cobros'),snap=>{
-    cobrosCache=snap.docs.map(d=>({...d.data(),id:d.id}));
+  },errorDatos));
+  bajas.push(onSnapshot(collection(db,'cobros'),snap=>{
+    cobrosCache=snap.docs.map(d=>{const x=d.data();return {...x,id:d.id,imp:aNum(x.imp)};}).filter(c=>idOk(c.id)&&fechaOk(c.f1)&&(!c.f2||fechaOk(c.f2)));
     refrescar();
-  },()=>setSyncDot('offline'));
+  },errorDatos));
 }
-inicializar();
+function cerrarDatos(){
+  bajas.forEach(f=>f());bajas=[];regs=[];cobrosCache=[];
+  document.body.classList.remove('dentro');
+  cerrarConfirm();cerrarModal();
+}
+function errorDatos(e){
+  if(e.code==='permission-denied'){
+    if(!auth.currentUser)return;
+    avisoLogin('La cuenta '+auth.currentUser.email+' no tiene permiso para ver estos datos. Entra con la tuya.');
+    signOut(auth);
+  }else setSyncDot('offline');
+}
+function avisoLogin(t){const e=document.getElementById('login-err');e.textContent=t;e.style.display=t?'block':'none';}
+
+window.entrar=async function(){
+  avisoLogin('');
+  const prov=new GoogleAuthProvider();
+  prov.setCustomParameters({prompt:'select_account'});
+  try{await signInWithPopup(auth,prov);}
+  catch(e){
+    if(e.code==='auth/popup-closed-by-user'||e.code==='auth/cancelled-popup-request')return;
+    avisoLogin(e.code==='auth/unauthorized-domain'?'Falta añadir '+location.hostname+' a los dominios autorizados de Firebase.':
+      e.code==='auth/operation-not-allowed'||e.code==='auth/configuration-not-found'?'Falta activar el acceso con Google en Firebase.':
+      e.code==='auth/popup-blocked'?'El navegador ha bloqueado la ventana de Google. Permite las ventanas emergentes y prueba otra vez.':
+      'No se ha podido entrar ('+(e.code||'error')+').');
+  }
+}
+window.pedirSalir=function(){
+  pedirConfirmacion('¿Cerrar sesión?','Tus datos siguen en la nube. Para verlos tendrás que volver a entrar con Google.','',()=>signOut(auth),'Cerrar sesión');
+}
+onAuthStateChanged(auth,u=>{
+  cerrarDatos();
+  document.getElementById('btn-entrar').style.display=u?'none':'flex';
+  document.getElementById('login-msg').textContent=u?'Cargando tus datos...':'Entra con tu cuenta de Google para ver tus horas.';
+  if(u){avisoLogin('');document.getElementById('cuenta').textContent='Has entrado como '+u.email;abrirDatos();}
+});
 </script>
 </body>
 </html>
